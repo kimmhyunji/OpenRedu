@@ -275,6 +275,43 @@ def test_public_qc_ledger_matches_counts_and_preserves_original_reasons():
     assert hashlib.sha256(qc.LEDGER.read_bytes()).hexdigest() == provenance["released_sha256"]
 
 
+def test_qc_ledger_reproduces_table_s1_and_keeps_five_detailed_groups():
+    import replay_qc_exclusions as qc
+    rows, summary = qc.validate_ledger()
+    assert summary["jms_table_s1"] == {
+        "Ineligible figure type, modality, or collection category": 859 + 82,
+        "Nonhuman subject": 157,
+        "Original image file unavailable": 19,
+        "Unusable extraction": 21,
+    }
+    assert sum(summary["jms_table_s1"].values()) == len(rows) == len({r["case_id"] for r in rows}) == 1138
+    assert 19740 - sum(summary["jms_table_s1"].values()) == 18602
+    assert summary["table_s2"] == qc.EXPECTED == {
+        "not_radiologic_still_or_wrong_modality": 859, "modality_or_category_outside_collection": 82,
+        "nonhuman_subject": 157, "original_image_unavailable": 19, "unusable_extraction": 21,
+    }
+    assert {r["table_s2_group"] for r in rows} == set(qc.GROUPS)
+    with pytest.raises(ValueError, match="exactly once"):
+        qc.jms_table_s1({**qc.EXPECTED, "unknown_group": 1})
+
+
+def test_qc_replay_output_summary_keeps_table_s1_and_detailed_groups(tmp_path):
+    import subprocess
+    import replay_qc_exclusions as qc
+    rows, expected = qc.validate_ledger()
+    cases = [{"case_id": r["case_id"], "pmcid": r["pmcid"]} for r in rows]
+    cases.append({"case_id": "SYNTHETIC_KEEP_F1", "pmcid": "SYNTHETIC_KEEP"})
+    src = tmp_path / "cases.jsonl"
+    src.write_text("".join(json.dumps(c) + "\n" for c in cases))
+    out = tmp_path / "replay"
+    subprocess.run([sys.executable, str(Path(qc.__file__)), "--input", str(src), "--out", str(out)],
+                   check=True, capture_output=True)
+    summary = json.loads((out / "summary.json").read_text())
+    assert summary["jms_table_s1"] == expected["jms_table_s1"]
+    assert summary["table_s2"] == expected["table_s2"] == qc.EXPECTED
+    assert summary["replay"]["applied_exclusions"] == 1138 and summary["replay"]["retained_cases"] == 1
+
+
 def test_qc_replay_applies_each_decision_and_rejects_duplicates_and_partial_input():
     import replay_qc_exclusions as qc
     rows, _ = qc.validate_ledger()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prospective update: articles published after the corpus collection, processed by the current pipeline.
+"""Additional update: articles not previously included in the existing case library, processed using the same pipeline.
 
 Config section `update_2026q3` (config/pipeline.yaml). Everything is written to a new folder (<out_dir>) and the
 final cases to a new freeze directory; the resubmission corpus (v2.2) and shared paths are never written.

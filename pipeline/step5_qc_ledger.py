@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Step 5: reconstruct the Figure 2 corpus flow and decompose the
+"""Step 5: reconstruct the corpus flow (Fig. 3 of the article; "figure2" in output keys
+refers to an earlier figure numbering) and decompose the
 21,169 -> 18,602 step by reason, at case level where records allow.
 
 Sources (read-only):
@@ -11,7 +12,7 @@ Sources (read-only):
     processed_msk_ultrasound_recall_adjudicated/manifest.json
   - freezes: apdr460_20260721_v1, abr25_2017_2026_nongap_v1, openredu_manuscript_2017_2026_v2
 No LLM, no network. This historical compiler requires the internal inputs above.
-For the released decisions and Table S2 counts without those inputs, run
+For the released decisions and the four Supplementary Table S1 counts without those inputs, run
 python pipeline/replay_qc_exclusions.py.
 """
 from __future__ import annotations

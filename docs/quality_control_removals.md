@@ -1,13 +1,27 @@
 # Quality-control removals before article-type screening
 
 Between structured extraction and the primary corpus, 1,138 unique figure-level cases were removed by quality control.
-Supplementary Table S2 groups them into five reasons; this file lists the recorded reasons within each group and how
+Supplementary Table S1 of the article reports them in four categories:
+
+| Supplementary Table S1 category | Detailed groups in the ledger | Cases |
+|---|---|---:|
+| Ineligible figure type, modality, or collection category | Not a radiologic still image or wrong modality (859); modality or category outside the collection category (82) | 941 |
+| Nonhuman subject | Nonhuman subject (animal case 150, animal research 7) | 157 |
+| Original image file unavailable | Original image file unavailable | 19 |
+| Unusable extraction | Unusable extraction | 21 |
+| Total | | 1,138 |
+
+Quality control combined automated checks, manual review, and user-reported issues identified through the web platform.
+
+The counts are removals; they do not give the number of figures reviewed by each method.
+
+The ledger keeps five detailed groups. The table below lists the recorded reasons within each group and how
 each was identified. The 1,138 individual exclusions are released in
 [`removed_case_ledger.csv`](data/retrieval/removed_case_ledger.csv). Counts by reason and method are in
 `docs/data/retrieval/qc_ledger_summary.json`. The historical compilation script is `pipeline/step5_qc_ledger.py`;
 the public replay and validation command is `pipeline/replay_qc_exclusions.py`.
 
-| Table S2 reason | Recorded reason | Cases | How the cases were identified |
+| Detailed group | Recorded reason | Cases | How the cases were identified |
 |---|---|---:|---|
 | Not a radiologic still image or wrong modality (859) | Wrong modality or non-imaging material | 666 | Manual review in the curation gallery; figures whose modality did not match the collection category or that were not imaging (for example, pathology, graphs or clinical photographs) were excluded. |
 | | Not a radiologic image or unsuitable figure (mostly charts, diagrams, photographs and histology) | 172 | Manual exclusion during corpus review (135) and figures reported through the viewer's exclusion button (37). |
@@ -35,7 +49,8 @@ quality-control removals.
 
 The CSV contains one row per excluded figure: `case_id`, `pmcid`, collection `stratum`, extraction `source`,
 `exclusion_step`, published `reason_code`, recorded `method`, `original_reason_code`, `reason_provenance`,
-and `table_s2_group`. A PMCID opens the source article at `https://pmc.ncbi.nlm.nih.gov/articles/<PMCID>/`;
+and `table_s2_group` (the detailed group; the field name comes from an earlier table numbering and is kept for
+compatibility). A PMCID opens the source article at `https://pmc.ncbi.nlm.nih.gov/articles/<PMCID>/`;
 the case-ID suffix is the figure identifier from that article. The ledger contains no article text, images,
 extracted clinical descriptions, reviewer identities or participant records.
 
@@ -48,11 +63,12 @@ individual narrative adjudications. Empty `method` cells mean that a separate me
 the exclusion step and the table above describe the process. These limits do not change the excluded IDs or counts.
 Artifact hashes and the recoding provenance are in `removed_case_ledger_provenance.json` in the same directory.
 
-Validate identifiers, unique figures, reason grouping, and all previously released reason/method counts:
+Validate identifiers, unique figures, reason grouping, and all previously released reason/method counts, and print
+the four Table S1 counts (`jms_table_s1`) with the five detailed group counts (`table_s2`, a compatibility key):
 
 ```bash
 python pipeline/replay_qc_exclusions.py
-# 1,138 removals: 859 + 82 + 157 + 19 + 21 (Table S2)
+# 1,138 removals: 941 + 157 + 19 + 21 (Table S1); detailed groups 859 + 82 + 157 + 19 + 21
 ```
 
 Apply the decisions to a deduplicated extraction universe that you supply:
@@ -61,7 +77,8 @@ Apply the decisions to a deduplicated extraction universe that you supply:
 python pipeline/replay_qc_exclusions.py --input path/to/unique_extracted_cases.jsonl --out data/qc_replay
 ```
 
-The command writes retained cases, applied exclusion rows, and a count summary to a new directory.
+The command writes retained cases, applied exclusion rows, and a count summary (with the same `jms_table_s1` and
+`table_s2` counts) to a new directory.
 The reported historical stage contains 19,740 unique extraction outputs and retains 18,602 after these 1,138
 exclusions. The input library itself is not distributed. By default, an input missing any ledger IDs is rejected;
 use `--allow-partial` to inspect a subset, with all absent exclusion IDs reported explicitly. Duplicate input

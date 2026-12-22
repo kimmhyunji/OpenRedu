@@ -4,7 +4,7 @@ Everything below lives under `data/` (git-ignored, not distributed). Set `OPENRE
 
 ## Inputs you supply
 
-Only the NCBI and AWS credentials in `.env` are needed to build a library. The curriculum files below are needed only for topic links (`pipeline/build_library.py link`).
+Only the NCBI and AWS credentials in `.env` are needed to build a library. The curriculum files below are needed only for topic links (`pipeline/build_library.py link`). They are not distributed. Topic links identical to the article's need the original APDR curriculum files in these formats and UMLS access (`UMLS_API_KEY`, which needs a UMLS license) for the synonym files. The files in `examples/fake_curriculum/` contain invented topics; they show the formats and do not reproduce the article's counts.
 
 | Path | Content | Format |
 |---|---|---|

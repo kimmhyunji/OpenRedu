@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Validate the public QC ledger, reproduce Table S2, and replay recorded exclusions.
+"""Validate the public QC ledger, reproduce the four Table S1 counts, and replay recorded exclusions.
 
 No network, model calls, internal audit files or participant data are needed.
 Without --input, validate the released ledger and print its counts. With --input
 and --out, apply those historical figure-level decisions to supplied JSONL cases.
 This replays recorded decisions; it does not independently re-adjudicate images.
+
+The ledger records five detailed groups. `jms_table_s1` combines them into the four
+quality-control categories of Supplementary Table S1 in the article. The CSV field
+`table_s2_group` and the summary key `table_s2` hold the five detailed groups; their
+names come from an earlier table numbering and are kept for compatibility.
 """
 from __future__ import annotations
 
@@ -35,6 +40,22 @@ GROUPS = {
     },
 }
 EXPECTED = dict(zip(GROUPS, (859, 82, 157, 19, 21)))
+# Supplementary Table S1 categories, each the sum of one or more detailed groups.
+JMS_TABLE_S1 = {
+    "Ineligible figure type, modality, or collection category": (
+        "not_radiologic_still_or_wrong_modality", "modality_or_category_outside_collection"),
+    "Nonhuman subject": ("nonhuman_subject",),
+    "Original image file unavailable": ("original_image_unavailable",),
+    "Unusable extraction": ("unusable_extraction",),
+}
+
+
+def jms_table_s1(groups: dict[str, int]) -> dict[str, int]:
+    """Combine validated detailed-group counts into the Table S1 categories."""
+    members = [g for gs in JMS_TABLE_S1.values() for g in gs]
+    if sorted(members) != sorted(GROUPS) or set(groups) - set(GROUPS):
+        raise ValueError("Table S1 categories must cover each detailed group exactly once")
+    return {label: sum(groups.get(g, 0) for g in gs) for label, gs in JMS_TABLE_S1.items()}
 
 
 def table_s2_group(reason: str) -> str:
@@ -56,7 +77,7 @@ def validate_ledger(path: Path = LEDGER, summary_path: Path = SUMMARY) -> tuple[
             raise ValueError(f"Invalid figure/article identifier: {cid}")
         seen.add(cid)
         if r["table_s2_group"] != table_s2_group(r["reason_code"]):
-            raise ValueError(f"Incorrect Table S2 group: {cid}")
+            raise ValueError(f"Incorrect detailed QC group: {cid}")
         historical = r["original_reason_code"]
         if historical != r["reason_code"] and not (
             historical == "reason_not_recorded"
@@ -71,7 +92,7 @@ def validate_ledger(path: Path = LEDGER, summary_path: Path = SUMMARY) -> tuple[
     methods = dict(Counter(r["method"] for r in rows if r["method"]))
     reference = json.loads(summary_path.read_text())
     for actual, expected, label in (
-        (groups, EXPECTED, "Table S2"),
+        (groups, EXPECTED, "detailed QC groups"),
         (len(rows), reference["B_case_level"]["removed_unique_cases"], "removed cases"),
         (steps, reference["C_removed_by_step"], "exclusion steps"),
         (reasons, reference["C_removed_by_reason"], "reason categories"),
@@ -79,7 +100,10 @@ def validate_ledger(path: Path = LEDGER, summary_path: Path = SUMMARY) -> tuple[
     ):
         if actual != expected:
             raise ValueError(f"QC ledger does not match published {label}")
-    return rows, {"removed_cases": len(rows), "table_s2": groups,
+    table_s1 = jms_table_s1(groups)
+    if sum(table_s1.values()) != len(rows):
+        raise ValueError("Table S1 categories do not add up to the removed cases")
+    return rows, {"removed_cases": len(rows), "jms_table_s1": table_s1, "table_s2": groups,
                   "retrospectively_categorized_cases": sum(r["reason_provenance"] == "retrospective_group_category" for r in rows)}
 
 
